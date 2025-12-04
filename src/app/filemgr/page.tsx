@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import {
   Table,
   TableBody,
@@ -24,6 +25,7 @@ import {
   FileText,
   FileImage,
   FileArchive,
+  File,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +37,7 @@ type FileItem = {
   size: string;
   modified: string;
   content?: string | ArrayBuffer | null;
+  thumbnailUrl?: string;
 };
 
 const initialFiles: FileItem[] = [
@@ -58,6 +61,7 @@ const initialFiles: FileItem[] = [
     type: "image",
     size: "850 KB",
     modified: "2024-05-08",
+    thumbnailUrl: "https://picsum.photos/seed/logo-final/40/40",
   },
   {
     id: "4",
@@ -72,7 +76,7 @@ const fileIcons = {
   document: <FileText className="h-5 w-5 text-muted-foreground" />,
   image: <FileImage className="h-5 w-5 text-muted-foreground" />,
   archive: <FileArchive className="h-5 w-5 text-muted-foreground" />,
-  other: <FileText className="h-5 w-5 text-muted-foreground" />,
+  other: <File className="h-5 w-5 text-muted-foreground" />,
 };
 
 function getFileType(
@@ -141,13 +145,18 @@ export default function FileManagerPage() {
     if (file) {
       const reader = new FileReader();
       reader.onload = (e) => {
+        const fileType = getFileType(file.name);
         const newFile: FileItem = {
           id: (files.length + 1).toString(),
           name: file.name,
-          type: getFileType(file.name),
+          type: fileType,
           size: `${(file.size / 1024 / 1024).toFixed(2)} MB`,
           modified: new Date().toISOString().split("T")[0],
           content: e.target?.result,
+          thumbnailUrl:
+            fileType === "image" && e.target?.result
+              ? URL.createObjectURL(new Blob([e.target.result]))
+              : undefined,
         };
         setFiles((prevFiles) => [newFile, ...prevFiles]);
         toast({
@@ -157,8 +166,8 @@ export default function FileManagerPage() {
       };
       reader.readAsArrayBuffer(file);
     }
-     if (event.target) {
-        event.target.value = "";
+    if (event.target) {
+      event.target.value = "";
     }
   };
 
@@ -183,7 +192,7 @@ export default function FileManagerPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[50px]"></TableHead>
+                <TableHead className="w-[80px]">Preview</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead className="hidden md:table-cell">Type</TableHead>
                 <TableHead className="hidden sm:table-cell">Size</TableHead>
@@ -196,7 +205,21 @@ export default function FileManagerPage() {
             <TableBody>
               {files.map((file) => (
                 <TableRow key={file.id}>
-                  <TableCell>{fileIcons[file.type]}</TableCell>
+                  <TableCell>
+                    {file.thumbnailUrl ? (
+                      <Image
+                        src={file.thumbnailUrl}
+                        alt={`${file.name} thumbnail`}
+                        width={40}
+                        height={40}
+                        className="rounded-md object-cover w-10 h-10"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 flex items-center justify-center bg-muted rounded-md">
+                        {fileIcons[file.type]}
+                      </div>
+                    )}
+                  </TableCell>
                   <TableCell className="font-medium">{file.name}</TableCell>
                   <TableCell className="hidden md:table-cell">
                     <Badge variant="outline" className="capitalize">

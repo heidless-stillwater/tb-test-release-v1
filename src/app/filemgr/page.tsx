@@ -15,6 +15,12 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -28,10 +34,11 @@ import {
   File,
   LayoutGrid,
   List,
+  ChevronDown,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 
@@ -96,11 +103,19 @@ function getFileType(
 }
 
 type ViewMode = "list" | "grid";
+type GridDensity = 'compact' | 'default' | 'comfortable';
+
+const gridDensityClasses: Record<GridDensity, string> = {
+  compact: 'grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8',
+  default: 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5',
+  comfortable: 'grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+};
 
 export default function FileManagerPage() {
   const { toast } = useToast();
   const [files, setFiles] = useState<FileItem[]>(initialFiles);
   const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [gridDensity, setGridDensity] = useState<GridDensity>('default');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleDownload = (file: FileItem) => {
@@ -197,14 +212,32 @@ export default function FileManagerPage() {
             >
               <List className="h-4 w-4" />
             </Button>
-            <Button
-              variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
-              size="sm"
-              className="h-8 w-8 p-0"
-              onClick={() => setViewMode('grid')}
-            >
-              <LayoutGrid className="h-4 w-4" />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
+                  size="sm"
+                  className="h-8 px-2"
+                >
+                  <LayoutGrid className="h-4 w-4" />
+                  <ChevronDown className="h-4 w-4 ml-1 opacity-50" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>
+                    <span>Grid View</span>
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    <DropdownMenuRadioGroup value={gridDensity} onValueChange={(value) => { setViewMode('grid'); setGridDensity(value as GridDensity); }}>
+                      <DropdownMenuRadioItem value="compact">Compact</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="default">Default</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="comfortable">Comfortable</DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
           <Button onClick={handleUploadClick}>
             <Upload className="mr-2 h-4 w-4" />
@@ -294,7 +327,7 @@ export default function FileManagerPage() {
           </div>
         </Card>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+        <div className={cn("grid gap-4", gridDensityClasses[gridDensity])}>
           {files.map((file) => (
             <Card key={file.id} className="group flex flex-col">
                 <CardHeader className="p-0 relative">

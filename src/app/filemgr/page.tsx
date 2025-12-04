@@ -26,9 +26,14 @@ import {
   FileImage,
   FileArchive,
   File,
+  LayoutGrid,
+  List,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+
 
 type FileItem = {
   id: string;
@@ -61,7 +66,7 @@ const initialFiles: FileItem[] = [
     type: "image",
     size: "850 KB",
     modified: "2024-05-08",
-    thumbnailUrl: "https://picsum.photos/seed/logo-final/40/40",
+    thumbnailUrl: "https://picsum.photos/seed/logo-final/400/300",
   },
   {
     id: "4",
@@ -73,10 +78,10 @@ const initialFiles: FileItem[] = [
 ];
 
 const fileIcons = {
-  document: <FileText className="h-5 w-5 text-muted-foreground" />,
-  image: <FileImage className="h-5 w-5 text-muted-foreground" />,
-  archive: <FileArchive className="h-5 w-5 text-muted-foreground" />,
-  other: <File className="h-5 w-5 text-muted-foreground" />,
+  document: <FileText className="h-10 w-10 text-muted-foreground" />,
+  image: <FileImage className="h-10 w-10 text-muted-foreground" />,
+  archive: <FileArchive className="h-10 w-10 text-muted-foreground" />,
+  other: <File className="h-10 w-10 text-muted-foreground" />,
 };
 
 function getFileType(
@@ -90,9 +95,12 @@ function getFileType(
   return "other";
 }
 
+type ViewMode = "list" | "grid";
+
 export default function FileManagerPage() {
   const { toast } = useToast();
   const [files, setFiles] = useState<FileItem[]>(initialFiles);
+  const [viewMode, setViewMode] = useState<ViewMode>("list");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleDownload = (file: FileItem) => {
@@ -129,10 +137,14 @@ export default function FileManagerPage() {
     }
   };
 
-  const handleAction = (action: string, fileName: string) => {
+  const handleDelete = (fileId: string) => {
+    const fileToDelete = files.find((f) => f.id === fileId);
+    if (!fileToDelete) return;
+
+    setFiles((prevFiles) => prevFiles.filter((file) => file.id !== fileId));
     toast({
-      title: `${action} Initiated`,
-      description: `Your action for "${fileName}" is being processed.`,
+      title: "File Deleted",
+      description: `"${fileToDelete.name}" has been deleted.`,
     });
   };
 
@@ -147,7 +159,7 @@ export default function FileManagerPage() {
       reader.onload = (e) => {
         const fileType = getFileType(file.name);
         const newFile: FileItem = {
-          id: (files.length + 1).toString(),
+          id: `${file.name}-${Date.now()}`,
           name: file.name,
           type: fileType,
           size: `${(file.size / 1024 / 1024).toFixed(2)} MB`,
@@ -155,7 +167,7 @@ export default function FileManagerPage() {
           content: e.target?.result,
           thumbnailUrl:
             fileType === "image" && e.target?.result
-              ? URL.createObjectURL(new Blob([e.target.result]))
+              ? URL.createObjectURL(new Blob([e.target.result], {type: file.type}))
               : undefined,
         };
         setFiles((prevFiles) => [newFile, ...prevFiles]);
@@ -173,12 +185,32 @@ export default function FileManagerPage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
         <h1 className="text-3xl font-bold font-headline">File Manager</h1>
-        <Button onClick={handleUploadClick}>
-          <Upload className="mr-2 h-4 w-4" />
-          Upload File
-        </Button>
+        <div className="flex items-center gap-2">
+           <div className="flex items-center gap-1 rounded-md bg-muted p-1">
+             <Button
+              variant={viewMode === 'list' ? 'secondary' : 'ghost'}
+              size="sm"
+              className="h-8 w-8 p-0"
+              onClick={() => setViewMode('list')}
+            >
+              <List className="h-4 w-4" />
+            </Button>
+            <Button
+              variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
+              size="sm"
+              className="h-8 w-8 p-0"
+              onClick={() => setViewMode('grid')}
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </Button>
+          </div>
+          <Button onClick={handleUploadClick}>
+            <Upload className="mr-2 h-4 w-4" />
+            Upload File
+          </Button>
+        </div>
         <input
           type="file"
           ref={fileInputRef}
@@ -187,92 +219,133 @@ export default function FileManagerPage() {
         />
       </div>
 
-      <Card className="shadow-lg">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[80px]">Preview</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead className="hidden md:table-cell">Type</TableHead>
-                <TableHead className="hidden sm:table-cell">Size</TableHead>
-                <TableHead className="hidden md:table-cell">
-                  Last Modified
-                </TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {files.map((file) => (
-                <TableRow key={file.id}>
-                  <TableCell>
-                    {file.thumbnailUrl ? (
-                      <Image
-                        src={file.thumbnailUrl}
-                        alt={`${file.name} thumbnail`}
-                        width={40}
-                        height={40}
-                        className="rounded-md object-cover w-10 h-10"
-                      />
-                    ) : (
-                      <div className="w-10 h-10 flex items-center justify-center bg-muted rounded-md">
-                        {fileIcons[file.type]}
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="font-medium">{file.name}</TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    <Badge variant="outline" className="capitalize">
-                      {file.type}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="hidden sm:table-cell">
-                    {file.size}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    {file.modified}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleDownload(file)}>
-                          <Download className="mr-2 h-4 w-4" />
-                          Download
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="text-destructive focus:text-destructive"
-                          onClick={() => handleAction("Delete", file.name)}
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+      {viewMode === "list" ? (
+         <Card className="shadow-lg">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[80px]">Preview</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead className="hidden md:table-cell">Type</TableHead>
+                  <TableHead className="hidden sm:table-cell">Size</TableHead>
+                  <TableHead className="hidden md:table-cell">
+                    Last Modified
+                  </TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {files.map((file) => (
+                  <TableRow key={file.id}>
+                    <TableCell>
+                      {file.thumbnailUrl ? (
+                        <Image
+                          src={file.thumbnailUrl}
+                          alt={`${file.name} thumbnail`}
+                          width={40}
+                          height={40}
+                          className="rounded-md object-cover w-10 h-10"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 flex items-center justify-center bg-muted rounded-md">
+                          {fileIcons[file.type]}
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="font-medium">{file.name}</TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      <Badge variant="outline" className="capitalize">
+                        {file.type}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      {file.size}
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      {file.modified}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleDownload(file)}>
+                            <Download className="mr-2 h-4 w-4" />
+                            Download
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="text-destructive focus:text-destructive"
+                            onClick={() => handleDelete(file.id)}
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          {files.map((file) => (
+            <Card key={file.id} className="group flex flex-col">
+                <CardHeader className="p-0 relative">
+                  <div className="aspect-[4/3] w-full">
+                     {file.thumbnailUrl ? (
+                        <Image
+                          src={file.thumbnailUrl}
+                          alt={`${file.name} thumbnail`}
+                          fill
+                          className="rounded-t-lg object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-muted rounded-t-lg">
+                          {fileIcons[file.type]}
+                        </div>
+                      )}
+                  </div>
+                   <div className="absolute top-2 right-2">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 bg-black/20 hover:bg-black/40 text-white hover:text-white">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleDownload(file)}>
+                            <Download className="mr-2 h-4 w-4" />
+                            Download
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="text-destructive focus:text-destructive"
+                            onClick={() => handleDelete(file.id)}
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                </CardHeader>
+                <CardContent className="p-3 flex-grow">
+                   <p className="font-medium text-sm truncate" title={file.name}>{file.name}</p>
+                </CardContent>
+                <CardFooter className="p-3 pt-0 text-xs text-muted-foreground flex justify-between">
+                    <span>{file.size}</span>
+                    <span>{file.modified}</span>
+                </CardFooter>
+            </Card>
+          ))}
         </div>
-      </Card>
+      )}
     </div>
-  );
-}
-
-// Minimal card component for layout consistency
-function Card({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={`rounded-lg border bg-card text-card-foreground ${className}`}
-      {...props}
-    />
   );
 }

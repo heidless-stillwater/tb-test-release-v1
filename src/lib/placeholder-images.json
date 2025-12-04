@@ -1,3 +1,28 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "home_hero",
+      "description": "A modern workspace with a gadget",
+      "imageUrl": "https://images.unsplash.com/photo-1738601077615-9bfc7711a0fa?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8d29ya3NwYWNlJTIwZ2FkZ2V0fGVufDB8fHx8MTc2NDg3MjQzM3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "workspace gadget"
+    },
+    {
+      "id": "convert_from",
+      "description": "Abstract texture for the 'from' unit",
+      "imageUrl": "https://images.unsplash.com/photo-1708379583032-8dd13b3779a8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxhYnN0cmFjdCUyMHRleHR1cmV8ZW58MHx8fHwxNzY0NzUyMzI3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "abstract texture"
+    },
+    {
+      "id": "convert_to",
+      "description": "Abstract pattern for the 'to' unit",
+      "imageUrl": "https://images.unsplash.com/photo-1531169509526-f8f1fdaa4a67?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxhYnN0cmFjdCUyMHBhdHRlcm58ZW58MHx8fHwxNzY0NzYwOTQ3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "abstract pattern"
+    },
+    {
+      "id": "about_hero",
+      "description": "A team working together in a modern office",
+      "imageUrl": "https://images.unsplash.com/photo-1600880292089-90a7e086ee0c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHx0ZWFtJTIwd29ya3xlbnwwfHx8fDE3NjQ4NzI0MzN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "team work"
+    }
+  ]
 }

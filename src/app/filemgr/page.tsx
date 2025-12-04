@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import {
   Table,
   TableBody,
@@ -30,12 +31,12 @@ import { Badge } from "@/components/ui/badge";
 type FileItem = {
   id: string;
   name: string;
-  type: "document" | "image" | "archive";
+  type: "document" | "image" | "archive" | "other";
   size: string;
   modified: string;
 };
 
-const mockFiles: FileItem[] = [
+const initialFiles: FileItem[] = [
   {
     id: "1",
     name: "Project-Proposal.docx",
@@ -70,10 +71,22 @@ const fileIcons = {
   document: <FileText className="h-5 w-5 text-muted-foreground" />,
   image: <FileImage className="h-5 w-5 text-muted-foreground" />,
   archive: <FileArchive className="h-5 w-5 text-muted-foreground" />,
+  other: <FileText className="h-5 w-5 text-muted-foreground" />,
 };
+
+function getFileType(fileName: string): "document" | "image" | "archive" | "other" {
+  const extension = fileName.split(".").pop()?.toLowerCase();
+  if (!extension) return "other";
+  if (["png", "jpg", "jpeg", "gif", "svg"].includes(extension)) return "image";
+  if (["doc", "docx", "pdf", "txt"].includes(extension)) return "document";
+  if (["zip", "rar", "7z"].includes(extension)) return "archive";
+  return "other";
+}
 
 export default function FileManagerPage() {
   const { toast } = useToast();
+  const [files, setFiles] = useState<FileItem[]>(initialFiles);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleAction = (action: string, fileName: string) => {
     toast({
@@ -81,15 +94,43 @@ export default function FileManagerPage() {
       description: `Your action for "${fileName}" is being processed.`,
     });
   };
+  
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const newFile: FileItem = {
+        id: (files.length + 1).toString(),
+        name: file.name,
+        type: getFileType(file.name),
+        size: `${(file.size / 1024 / 1024).toFixed(2)} MB`,
+        modified: new Date().toISOString().split("T")[0],
+      };
+      setFiles((prevFiles) => [newFile, ...prevFiles]);
+      toast({
+        title: "File Uploaded",
+        description: `"${file.name}" has been successfully uploaded.`,
+      });
+    }
+  };
 
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold font-headline">File Manager</h1>
-        <Button>
+        <Button onClick={handleUploadClick}>
           <Upload className="mr-2 h-4 w-4" />
           Upload File
         </Button>
+        <input
+          type="file"
+          ref={fileInputRef}
+          onChange={handleFileChange}
+          className="hidden"
+        />
       </div>
 
       <Card className="shadow-lg">
@@ -106,7 +147,7 @@ export default function FileManagerPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockFiles.map((file) => (
+              {files.map((file) => (
                 <TableRow key={file.id}>
                   <TableCell>{fileIcons[file.type]}</TableCell>
                   <TableCell className="font-medium">{file.name}</TableCell>

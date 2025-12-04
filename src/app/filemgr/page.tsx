@@ -34,6 +34,7 @@ type FileItem = {
   type: "document" | "image" | "archive" | "other";
   size: string;
   modified: string;
+  content?: string | ArrayBuffer | null;
 };
 
 const initialFiles: FileItem[] = [
@@ -74,7 +75,9 @@ const fileIcons = {
   other: <FileText className="h-5 w-5 text-muted-foreground" />,
 };
 
-function getFileType(fileName: string): "document" | "image" | "archive" | "other" {
+function getFileType(
+  fileName: string
+): "document" | "image" | "archive" | "other" {
   const extension = fileName.split(".").pop()?.toLowerCase();
   if (!extension) return "other";
   if (["png", "jpg", "jpeg", "gif", "svg"].includes(extension)) return "image";
@@ -88,13 +91,47 @@ export default function FileManagerPage() {
   const [files, setFiles] = useState<FileItem[]>(initialFiles);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const handleDownload = (file: FileItem) => {
+    if (file.content) {
+      const blob = new Blob([file.content]);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast({
+        title: "Download Started",
+        description: `Downloading "${file.name}".`,
+      });
+    } else {
+      // Mock download for initial files
+      const mockContent = `This is a mock file for ${file.name}.`;
+      const blob = new Blob([mockContent], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast({
+        title: "Mock Download",
+        description: `A mock version of "${file.name}" has been downloaded.`,
+      });
+    }
+  };
+
   const handleAction = (action: string, fileName: string) => {
     toast({
       title: `${action} Initiated`,
       description: `Your action for "${fileName}" is being processed.`,
     });
   };
-  
+
   const handleUploadClick = () => {
     fileInputRef.current?.click();
   };
@@ -102,18 +139,26 @@ export default function FileManagerPage() {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      const newFile: FileItem = {
-        id: (files.length + 1).toString(),
-        name: file.name,
-        type: getFileType(file.name),
-        size: `${(file.size / 1024 / 1024).toFixed(2)} MB`,
-        modified: new Date().toISOString().split("T")[0],
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const newFile: FileItem = {
+          id: (files.length + 1).toString(),
+          name: file.name,
+          type: getFileType(file.name),
+          size: `${(file.size / 1024 / 1024).toFixed(2)} MB`,
+          modified: new Date().toISOString().split("T")[0],
+          content: e.target?.result,
+        };
+        setFiles((prevFiles) => [newFile, ...prevFiles]);
+        toast({
+          title: "File Uploaded",
+          description: `"${file.name}" has been successfully uploaded.`,
+        });
       };
-      setFiles((prevFiles) => [newFile, ...prevFiles]);
-      toast({
-        title: "File Uploaded",
-        description: `"${file.name}" has been successfully uploaded.`,
-      });
+      reader.readAsArrayBuffer(file);
+    }
+     if (event.target) {
+        event.target.value = "";
     }
   };
 
@@ -142,7 +187,9 @@ export default function FileManagerPage() {
                 <TableHead>Name</TableHead>
                 <TableHead className="hidden md:table-cell">Type</TableHead>
                 <TableHead className="hidden sm:table-cell">Size</TableHead>
-                <TableHead className="hidden md:table-cell">Last Modified</TableHead>
+                <TableHead className="hidden md:table-cell">
+                  Last Modified
+                </TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -152,10 +199,16 @@ export default function FileManagerPage() {
                   <TableCell>{fileIcons[file.type]}</TableCell>
                   <TableCell className="font-medium">{file.name}</TableCell>
                   <TableCell className="hidden md:table-cell">
-                    <Badge variant="outline" className="capitalize">{file.type}</Badge>
+                    <Badge variant="outline" className="capitalize">
+                      {file.type}
+                    </Badge>
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell">{file.size}</TableCell>
-                  <TableCell className="hidden md:table-cell">{file.modified}</TableCell>
+                  <TableCell className="hidden sm:table-cell">
+                    {file.size}
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {file.modified}
+                  </TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -164,9 +217,7 @@ export default function FileManagerPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => handleAction("Download", file.name)}
-                        >
+                        <DropdownMenuItem onClick={() => handleDownload(file)}>
                           <Download className="mr-2 h-4 w-4" />
                           Download
                         </DropdownMenuItem>
